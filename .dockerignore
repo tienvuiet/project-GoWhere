@@ -1,0 +1,11 @@
+.git
+.github
+.mvn-cache
+release
+release.env
+**/node_modules
+**/dist
+**/target
+**/.env
+**/.env.*
+backups

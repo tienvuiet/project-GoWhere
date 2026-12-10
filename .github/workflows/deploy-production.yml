@@ -1,0 +1,51 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      staging_run_id:
+        description: Successful Build release and deploy staging workflow run ID
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Verify staging provenance and fetch its artifact
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.staging_run_id }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          sha=$(jq -er --arg repo "$GITHUB_REPOSITORY" '
+            select(.path == ".github/workflows/docker-build.yml" and
+              .event == "push" and .head_branch == "main" and .conclusion == "success" and
+              .head_repository.full_name == $repo) | .head_sha
+          ' <<< "$run")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name gowhere-release --dir release
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Install and verify production release
+        env:
+          RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_USER: ${{ vars.VPS_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          tar -xOf release/release.tar.gz scripts/ship-release.sh > "$RUNNER_TEMP/ship-release.sh"
+          bash "$RUNNER_TEMP/ship-release.sh" production "$RELEASE_SHA" release/release.tar.gz

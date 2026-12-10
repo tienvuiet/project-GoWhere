@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: GoWhere
+    type: file
+    editable: false
+    options:
+      path: /var/lib/gowhere-dashboards

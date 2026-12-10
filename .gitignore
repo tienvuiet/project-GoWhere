@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+target/
+.mvn-cache/
+backups/
+/release/
+/release.env
+*.log
+*.tsbuildinfo
+.idea/
+.vscode/

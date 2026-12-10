@@ -1,0 +1,23 @@
+server {
+    listen 80;
+    server_name ${PUBLIC_HOST};
+    location = /healthz {
+        access_log off;
+        return 204;
+    }
+    location / {
+        return 308 https://${PUBLIC_HOST}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${PUBLIC_HOST};
+    ssl_certificate /etc/gowhere/tls/fullchain.pem;
+    ssl_certificate_key /etc/gowhere/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    set $gowhere_connect_sources "'self' wss://${PUBLIC_HOST}";
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    include /etc/nginx/gowhere/proxy.inc;
+}

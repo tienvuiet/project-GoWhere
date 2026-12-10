@@ -1,0 +1,5 @@
+name: gowhere-staging
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: staging

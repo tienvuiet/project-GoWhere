@@ -1,0 +1,61 @@
+name: Build release and deploy staging
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-release
+  cancel-in-progress: false
+
+jobs:
+  frontend:
+    uses: ./.github/workflows/frontend-ci.yml
+
+  backend:
+    uses: ./.github/workflows/backend-ci.yml
+
+  images:
+    needs: [frontend, backend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Build and push both images
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for app in frontend backend; do
+            docker buildx build --push --platform linux/amd64 \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --tag "$repo/$app:$GITHUB_SHA" -f "infrastructure/docker/$app/Dockerfile" \
+              --metadata-file "$RUNNER_TEMP/$app.json" .
+          done
+          printf 'RELEASE_SHA=%s\nFRONTEND_IMAGE=%s\nBACKEND_IMAGE=%s\n' "$GITHUB_SHA" \
+            "$repo/frontend@$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/frontend.json")" \
+            "$repo/backend@$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/backend.json")" > release.env
+          mkdir -p release
+          tar -czf release/release.tar.gz release.env docker-compose.prod.yml \
+            infrastructure/compose infrastructure/nginx infrastructure/docker/redis \
+            infrastructure/monitoring infrastructure/backup database/scripts \
+            scripts/deploy.sh scripts/ship-release.sh scripts/verify-deploy.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gowhere-release
+          path: release/release.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  staging:
+    needs: images
+    uses: ./.github/workflows/deploy-staging.yml
