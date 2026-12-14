@@ -1,0 +1,215 @@
+openapi: 3.0.3
+info: {title: GoWhere Identity, version: '1.0'}
+servers: [{url: /api/v1}]
+security: [{bearer: []}]
+paths:
+  /auth/register:
+    post:
+      summary: Register an ACTIVE account with the USER role
+      security: []
+      parameters: [{$ref: '#/components/parameters/csrf'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Register'}}}}
+      responses:
+        '201': {$ref: '#/components/responses/Profile'}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /auth/login:
+    post:
+      summary: Verify email and password and create a device session
+      security: []
+      parameters: [{$ref: '#/components/parameters/csrf'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Login'}}}}
+      responses:
+        '200': {$ref: '#/components/responses/Issued'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /auth/refresh:
+    post:
+      summary: Rotate the session refresh cookie and issue an access token
+      security: [{refreshCookie: []}]
+      parameters: [{$ref: '#/components/parameters/csrf'}]
+      responses:
+        '200': {$ref: '#/components/responses/Issued'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /auth/logout:
+    post:
+      summary: Revoke the current device and clear its cookie; idempotent without credentials
+      security: [{refreshCookie: []}, {bearer: []}, {}]
+      parameters: [{$ref: '#/components/parameters/csrf'}]
+      responses:
+        '204': {description: Cookie cleared}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /auth/logout-all:
+    post:
+      summary: Revoke all sessions for the authenticated account
+      responses:
+        '204': {description: All sessions revoked and cookie cleared}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /auth/me:
+    get:
+      summary: Show the current account profile
+      responses:
+        '200': {$ref: '#/components/responses/Profile'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /auth/sessions:
+    get:
+      summary: List up to 100 most recent sessions belonging to the current account
+      responses:
+        '200':
+          description: Session list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Session'}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /auth/sessions/{sessionId}:
+    delete:
+      summary: Revoke a device owned by the current account
+      parameters: [{name: sessionId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: Session revoked}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /auth/password:
+    post:
+      summary: Change the current password and revoke all sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: {type: string, format: password, maxLength: 72}
+                newPassword: {$ref: '#/components/schemas/NewPassword'}
+      responses:
+        '204': {description: Password changed and cookie cleared}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /admin/users/{userId}/roles/{role}:
+    parameters: [{$ref: '#/components/parameters/userId'}, {$ref: '#/components/parameters/role'}]
+    put:
+      summary: ADMIN only; grant a global role to another user
+      responses:
+        '204': {description: Role granted; affected sessions revoked on change}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      summary: ADMIN only; remove an elevated role from another user
+      responses:
+        '204': {description: Role removed; affected sessions revoked on change}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /admin/users/{userId}/suspension:
+    put:
+      summary: ADMIN only; suspend another account and revoke its sessions
+      parameters: [{$ref: '#/components/parameters/userId'}]
+      responses:
+        '204': {description: Account suspended}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT, description: Active GoWhere session with a recognized global role.}
+    refreshCookie: {type: apiKey, in: cookie, name: gowhere_refresh}
+  parameters:
+    csrf: {name: X-GoWhere-CSRF, in: header, required: true, schema: {type: string, enum: ['1']}}
+    userId: {name: userId, in: path, required: true, schema: {type: string, format: uuid}}
+    role: {name: role, in: path, required: true, schema: {type: string, enum: [USER, MODERATOR, ADMIN]}}
+  responses:
+    Error:
+      description: Request rejected; inspect error.code and error.requestId
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Profile:
+      description: Account profile without credentials
+      content:
+        application/json:
+          schema: {type: object, properties: {data: {$ref: '#/components/schemas/Profile'}}}
+    Issued:
+      description: Access token in JSON and refresh token only in a HttpOnly cookie
+      headers:
+        Set-Cookie: {schema: {type: string}, description: gowhere_refresh (Path=/api/v1/auth)}
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  accessToken: {type: string}
+                  tokenType: {type: string, enum: [Bearer]}
+                  expiresAt: {type: string, format: date-time}
+  schemas:
+    Register:
+      type: object
+      additionalProperties: false
+      required: [email, username, password]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        username: {type: string, minLength: 3, maxLength: 64, description: 'After normalization: [a-z0-9_][a-z0-9_.-]{2,63}'}
+        displayName: {type: string, maxLength: 100, description: 'Defaults to username when omitted or blank'}
+        password: {$ref: '#/components/schemas/NewPassword'}
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, format: password, minLength: 1, maxLength: 72}
+    NewPassword: {type: string, format: password, minLength: 12, maxLength: 72, description: At most 72 bytes in UTF-8.}
+    Profile:
+      type: object
+      properties:
+        subject: {type: string, format: uuid}
+        email: {type: string, format: email}
+        username: {type: string}
+        displayName: {type: string}
+        status: {type: string}
+        roles: {type: array, items: {type: string, enum: [USER, MODERATOR, ADMIN]}}
+    Session:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        userAgent: {type: string}
+        createdAt: {type: string, format: date-time}
+        lastUsedAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        status: {type: string, enum: [ACTIVE, EXPIRED, REVOKED]}
+        current: {type: boolean}
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: {type: string}
+            message: {type: string}
+            requestId: {type: string}
+            fields: {type: object, additionalProperties: {type: string}}

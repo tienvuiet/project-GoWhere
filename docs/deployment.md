@@ -12,17 +12,17 @@ Trên Windows dùng Git Bash cho script hoặc gọi `curl.exe http://localhost:
 
 ## Local với hot reload
 
-Chạy PostgreSQL và Redis với các cổng loopback, rồi dùng Java 21 và Node.js 22 cho hai ứng dụng.
+Phần này chỉ dành cho cấu hình PostgreSQL trong Docker. Nếu đang dùng Supabase dev, làm theo mục bên dưới; không dùng thông tin kết nối Supabase để khởi tạo PostgreSQL local. Để chọn PostgreSQL trong Docker trên checkout mới, chạy `node scripts/init-local-env.mjs` (không có `--supabase`). Khi chuyển chế độ trên checkout hiện có, sao lưu `.env` ra ngoài repo trước; script không ghi đè file đang có. Chạy PostgreSQL và Redis với các cổng loopback, rồi dùng Java 21 và Node.js 22 cho hai ứng dụng.
 
 ```sh
-docker compose --env-file .env.local -f docker-compose.yml \
+docker compose --env-file .env -f docker-compose.yml \
   -f infrastructure/compose/docker-compose.native.yml up -d --wait postgres redis
 ```
 
 Trong PowerShell từ root, nạp cấu hình local và chạy backend.
 
 ```powershell
-Get-Content .env.local | ForEach-Object {
+Get-Content .env | ForEach-Object {
   if ($_ -match '^([A-Z_][A-Z0-9_]*)=(.*)$') {
     [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
   }
@@ -34,6 +34,46 @@ Set-Location apps/backend
 ```
 
 Trong terminal khác chạy `npm ci` rồi `npm run dev` tại `apps/frontend`. Mở `http://localhost:5173`. Trên Linux có thể export cùng biến môi trường và chạy `bash mvnw spring-boot:run`.
+
+## Chạy local với Supabase
+
+Dùng một project Supabase dành cho phát triển: khi backend khởi động, Flyway sẽ tạo schema `gowhere` nếu chưa có và áp dụng migration ở đó. Cấu hình này không chép dữ liệu từ PostgreSQL local và không thay đổi staging/production.
+
+1. Trong Supabase Dashboard, mở **Database → Extensions**, bật `postgis` trong schema `extensions` nếu chưa được bật. Migration đầu tiên kiểm tra extension đã tồn tại.
+2. Bấm **Connect → Session pooler** (cổng `5432`) và lấy chính xác host, port, tên database và user. Không dùng **Transaction pooler** (cổng `6543`) cho cấu hình này.
+3. Từ thư mục gốc chạy `node scripts/init-local-env.mjs --supabase`. Mở `.env`, thay host và username mẫu bằng giá trị trong Dashboard, rồi điền mật khẩu database. Script không ghi đè file đã tồn tại. Ví dụ về định dạng:
+
+   ```dotenv
+   DATABASE_URL=jdbc:postgresql://POOLER-HOST:5432/postgres?sslmode=require
+   DATABASE_USERNAME=postgres.PROJECT-REF
+   DATABASE_PASSWORD='your-database-password'
+   ```
+
+   Điền mật khẩu gốc ở biến riêng, không URL-encode và không thêm vào JDBC URL. Dấu nháy đơn giúp giữ các ký tự như `$` và `#`; nếu mật khẩu chứa dấu nháy đơn, dùng một mật khẩu không có dấu đó để file đọc nhất quán trên cả hai chế độ. Không dùng API key Supabase ở đây. `.env` đã được Git bỏ qua; không chia sẻ nội dung file hoặc commit mật khẩu. `COMPOSE_FILE` trong `.env` chọn stack Supabase; giữ cả hai đường dẫn Compose và `COMPOSE_PATH_SEPARATOR=;`. Role kết nối cần có quyền để Flyway tạo/cập nhật schema `gowhere`.
+
+### Toàn bộ stack bằng Docker Compose
+
+Cần Docker Compose 2.24.4 trở lên. Dừng stack local trước nếu nó đang dùng cùng cổng gateway (`8088` mặc định). Từ thư mục gốc chạy:
+
+```sh
+docker compose --env-file .env up -d --build --wait
+curl http://localhost:8088/api/v1/status
+```
+
+Stack `gowhere-supabase` không khởi động PostgreSQL local. Redis, frontend và gateway vẫn chạy trong Docker. Trên Windows dùng `curl.exe`.
+
+### Backend bằng IntelliJ hoặc Maven Wrapper
+
+Chỉ chạy Redis trong Docker, mở cổng loopback `127.0.0.1:6379`:
+
+```sh
+docker compose --env-file .env -f docker-compose.yml -f infrastructure/compose/docker-compose.supabase.yml -f infrastructure/compose/docker-compose.native.yml up -d --wait redis
+```
+
+- **Terminal:** Dùng Java 21, chạy `node scripts/run-supabase-backend.mjs` từ thư mục gốc. Script nạp `.env` cho Maven Wrapper mà không in mật khẩu.
+- **IntelliJ:** Tạo **Maven Run Configuration** với working directory `<repo>/apps/backend`, goal `spring-boot:run`, Java 21 và chọn `<repo>/.env` ở **Environment variables**. Với Redis chạy qua cổng loopback, cấu hình `REDIS_HOST=127.0.0.1`. Dùng cấu hình Maven để các migration SQL ngoài module được đưa vào classpath như quy định trong `pom.xml`.
+
+Kiểm tra API ở `http://localhost:8080/api/v1/status` và trạng thái kết nối database ở `http://localhost:8081/actuator/health/readiness`. Dùng terminal sạch nếu trước đó đã export `DATABASE_*`, `REDIS_*` hoặc `SPRING_PROFILES_ACTIVE` của môi trường khác: biến đã có trong shell có thể ghi đè giá trị trong file.
 
 ## Biến môi trường
 
@@ -81,7 +121,7 @@ Sau khi xác minh, cập nhật `current` tới thư mục release đã khôi ph
 
 ## Backup và restore
 
-Từ thư mục release đang chạy, export digest và ba biến Compose. Với local, dùng `COMPOSE_ENV_FILES=.env.local` và `COMPOSE_FILE=docker-compose.yml`.
+Từ thư mục release đang chạy, export digest và ba biến Compose. Nếu dùng PostgreSQL trong Docker tại máy dev, dùng `COMPOSE_ENV_FILES=.env` và `COMPOSE_FILE=docker-compose.yml` với cấu hình local, không áp dụng cho PostgreSQL trên Supabase.
 
 ```bash
 set -a

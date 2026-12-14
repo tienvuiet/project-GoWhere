@@ -9,7 +9,7 @@ Mỗi module sở hữu dữ liệu mà nó ghi. Bên ngoài module dùng ID và
 - Seed local và fixture test nằm ngoài đường dẫn Flyway. Seed dùng bảng tạm trong một transaction để kiểm tra truy vấn dữ liệu địa điểm.
 
 ```sh
-docker compose --env-file .env.local exec -T postgres sh -c \
+docker compose --env-file .env -f docker-compose.yml exec -T postgres sh -c \
   'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /opt/gowhere/seeds/local_places.sql'
 ```
 

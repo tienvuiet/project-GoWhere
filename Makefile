@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-ENV_FILE ?= .env.local
+ENV_FILE ?= .env
 COMPOSE := docker compose --env-file $(ENV_FILE)
 BASE_URL ?= http://localhost:8088
 

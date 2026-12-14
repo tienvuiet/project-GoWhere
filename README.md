@@ -7,20 +7,23 @@ GoWhere là nền tảng khám phá địa điểm và lập kế hoạch cùng 
 Cần Node.js 22.12+ trong dòng 22, Docker Engine và Docker Compose v2 hoặc mới hơn. Image PostGIS đã pin dùng Linux amd64.
 
 ```sh
-node scripts/init-local-env.mjs
-docker compose --env-file .env.local up -d --build --wait
+node scripts/init-local-env.mjs --supabase
+# Fill in the Supabase dev connection in .env before starting.
+docker compose --env-file .env up -d --build --wait
 curl http://localhost:8088/api/v1/status
 ```
 
-Script khởi tạo giữ nguyên `.env.local` nếu file đã tồn tại. Mở `http://localhost:8088`. Trang `/account` kiểm tra phiên và role. API `/api/v1/auth/me` yêu cầu bearer token do issuer tin cậy cấp. Đăng ký, đăng nhập và cấp JWT sẽ triển khai trong module Identity.
+File `.env` ở gốc repo là cấu hình chạy dev duy nhất; `.env.example` chỉ là mẫu. Script không ghi đè `.env` nếu đã tồn tại. Mở `http://localhost:8088` sau khi stack khởi động.
 
 ```sh
-docker compose --env-file .env.local ps
-docker compose --env-file .env.local logs -f --tail=100
-docker compose --env-file .env.local down
+docker compose --env-file .env ps
+docker compose --env-file .env logs -f --tail=100
+docker compose --env-file .env down
 ```
 
-`down` giữ các volume dữ liệu. Nếu đổi cổng local, cập nhật cả `LOCAL_HTTP_PORT` và origin tương ứng trong `.env.local`.
+`down` giữ các volume dữ liệu. Nếu đổi cổng local, cập nhật cả `LOCAL_HTTP_PORT` và origin tương ứng trong `.env`.
+
+Xem [cấu hình Supabase cho Docker Compose và IntelliJ/Maven](docs/deployment.md#chạy-local-với-supabase). Nếu muốn dùng PostgreSQL trong Docker thay thế, chọn cấu hình local như hướng dẫn trong tài liệu triển khai; vẫn chỉ dùng một `.env`.
 
 ## Tài liệu
 

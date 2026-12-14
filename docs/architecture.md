@@ -11,13 +11,13 @@ flowchart LR
   Grafana --> Prometheus
 ```
 
-GoWhere deploy một ứng dụng Spring Boot theo Modular Monolith. Một tiến trình và một cơ sở dữ liệu giúp giảm chi phí vận hành và giữ transaction nhất quán khi use case phối hợp nhiều module. Frontend tổ chức theo feature để UI, API, validation và kiểu dữ liệu của cùng một luồng có thể thay đổi cùng nhau.
+GoWhere deploy một ứng dụng Spring Boot theo kiến trúc phân tầng truyền thống. Một tiến trình và một cơ sở dữ liệu giúp giảm chi phí vận hành và giữ transaction nhất quán. Frontend tổ chức theo feature để UI, API, validation và kiểu dữ liệu của cùng một luồng có thể thay đổi cùng nhau.
 
 Base Project có trang trạng thái, API xác minh danh tính, migration PostGIS, cổng lưu trữ media và nền tảng phát realtime. Các module còn lại được triển khai theo từng use case.
 
-## Ranh giới module
+## Nhóm chức năng và cấu trúc package
 
-| Frontend | Backend | Trách nhiệm |
+| Frontend | Nhóm chức năng backend | Trách nhiệm |
 |---|---|---|
 | auth, user | identity | Tài khoản, hồ sơ, xác thực và role |
 | place | place | Địa điểm, tọa độ, danh mục và media |
@@ -30,7 +30,7 @@ Base Project có trang trạng thái, API xác minh danh tính, migration PostGI
 | notification | notification | Thông báo bền vững, trạng thái đã đọc và cập nhật realtime |
 | — | integration | Adapter cho S3-compatible, Cloudinary, affiliate và nhà cung cấp khác |
 
-Backend đi theo `api` → `application` → `domain`. Tầng `api` xử lý giao thức và DTO, `application` điều phối use case và transaction, `domain` sở hữu quy tắc và sự kiện nghiệp vụ. `infrastructure` triển khai adapter. Thêm `config` khi module cần cấu hình riêng. Module trao đổi qua hợp đồng application hoặc sự kiện và giữ repository, entity trong module sở hữu. `shared` chứa các thành phần HTTP, bảo mật, logging và realtime dùng chung.
+Các nhóm trong bảng mô tả chức năng, không phải cấu trúc package Java. Backend đi theo `controller` → `service` → `repository`. Controller nhận và validate DTO, service xử lý nghiệp vụ và transaction, repository truy cập dữ liệu; Identity hiện dùng `JdbcTemplate`. DTO nằm trong `model.dto`, mapper trong `mapper`. `config`, `security`, `exception`, `common`, `integration`, `websocket`, `redis` và `filter` chứa các thành phần theo trách nhiệm tương ứng.
 
 Frontend dùng `app/` để ghép store và router, `services/` cho API transport và STOMP, `shared/` cho thành phần dùng chung. Feature bổ sung `api/`, `components/`, `hooks/`, `pages/`, `model/`, `schemas/` và `types/` khi cần, đồng thời công bố giao diện sử dụng qua `index.ts`.
 

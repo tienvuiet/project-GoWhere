@@ -36,6 +36,12 @@ gowhere:
     issuer: ${JWT_ISSUER:gowhere}
     audience: ${JWT_AUDIENCE:gowhere-web}
   cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  auth:
+    access-expiration: ${JWT_ACCESS_EXPIRATION:10m}
+    refresh-expiration: ${REFRESH_TOKEN_EXPIRATION:7d}
+    max-lifetime: ${REFRESH_SESSION_MAX_LIFETIME:30d}
+    cookie-secure: ${COOKIE_SECURE:true}
+    cookie-same-site: ${COOKIE_SAME_SITE:Lax}
 
 server:
   shutdown: graceful
@@ -71,3 +77,43 @@ logging:
   structured:
     format:
       console: logstash
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+gowhere.auth.cookie-secure: ${COOKIE_SECURE:false}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "staging | production"
+  flyway:
+    enabled: false
+
+gowhere.auth.cookie-secure: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: migrate
+  main:
+    web-application-type: none
+  datasource:
+    username: ${MIGRATION_USERNAME}
+    password: ${MIGRATION_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+    create-schemas: false

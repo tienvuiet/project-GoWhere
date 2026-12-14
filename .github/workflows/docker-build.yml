@@ -35,10 +35,12 @@ jobs:
           docker buildx create --use
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
           for app in frontend backend; do
+            dockerfile="infrastructure/docker/$app/Dockerfile"
+            if [ "$app" = backend ]; then dockerfile="apps/backend/Dockerfile"; fi
             docker buildx build --push --platform linux/amd64 \
               --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-              --tag "$repo/$app:$GITHUB_SHA" -f "infrastructure/docker/$app/Dockerfile" \
+              --tag "$repo/$app:$GITHUB_SHA" -f "$dockerfile" \
               --metadata-file "$RUNNER_TEMP/$app.json" .
           done
           printf 'RELEASE_SHA=%s\nFRONTEND_IMAGE=%s\nBACKEND_IMAGE=%s\n' "$GITHUB_SHA" \

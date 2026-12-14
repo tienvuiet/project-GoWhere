@@ -4,10 +4,11 @@ import { authReducer, selectAccessToken } from '../features/auth/authSlice'
 import { baseApi } from '../services/api/baseApi'
 import { createRealtime } from '../services/websocket/realtimeEvents'
 import { env } from '../shared/config/env'
+import { moderationReducer } from '../features/admin/userModeration'
 
 export function createAppStore() {
   return configureStore({
-    reducer: { auth: authReducer, [baseApi.reducerPath]: baseApi.reducer },
+    reducer: { auth: authReducer, userModeration: moderationReducer, [baseApi.reducerPath]: baseApi.reducer },
     middleware: (defaults) => defaults().concat(baseApi.middleware),
     devTools: false,
   })

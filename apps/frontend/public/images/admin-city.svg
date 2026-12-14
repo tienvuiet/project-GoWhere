@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 225 264">
+  <defs>
+    <linearGradient id="city" x2=".8" y2="1">
+      <stop stop-color="#d1f2e7"/><stop offset="1" stop-color="#ebf7f3" stop-opacity=".45"/>
+    </linearGradient>
+    <linearGradient id="hill" x2=".2" y2="1">
+      <stop stop-color="#b1e6cc"/><stop offset="1" stop-color="#eaf7f0"/>
+    </linearGradient>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop stop-color="#f6fbf9" stop-opacity="0"/><stop offset="1" stop-color="#f2faf7"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#city)" d="M0 118V55h9v-8h22v8h5V12L55 0l19 12v62h7V44l19-12 20 12v55h26V68h27V55h22v27l14-9 16 10v109H0Z"/>
+  <path fill="#d5f3e2" d="M0 153q116-28 225-11v122H0Z"/>
+  <path fill="#97ddb6" d="M0 106q25-28 52 9 24-4 31 29 15-3 22 18H0Z"/>
+  <path fill="#6acc93" d="M37 163v-10c-15-4-11-23-3-15q-2-20 4-14 4 2 3 15c11-14 14 5 0 14v10Z"/>
+  <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+    <path fill="#dff4eb" d="m100 147 19-27 25-4 24 7 14-2 16 27-22-4-23 10-26-9Z"/>
+    <path fill="none" d="m125 118 2 13 19 7 19-11 20 2m-34 24-6-15-2-22"/>
+  </g>
+  <path fill="#1cbb58" fill-rule="evenodd" d="M147 128c-4-7-20-28-20-40a20 20 0 0 1 40 0c0 12-16 33-20 40Zm0-48a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z"/>
+  <path fill="url(#hill)" d="M0 163q62-21 172 22l53 22v57H0Z"/>
+  <path fill="#e0f5ed" d="M0 231q108-84 225-57v90H0Z"/>
+  <path fill="url(#fade)" d="M0 165h225v99H0Z"/>
+</svg>

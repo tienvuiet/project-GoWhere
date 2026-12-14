@@ -5,7 +5,7 @@ import { selectAccessToken, sessionEnded } from '../../features/auth/authSlice'
 import { env } from '../../shared/config/env'
 import type { ApiError } from './apiTypes'
 
-type Request = Pick<AxiosRequestConfig, 'url' | 'method' | 'params' | 'data'> & {
+type Request = Pick<AxiosRequestConfig, 'url' | 'method' | 'params' | 'data' | 'headers' | 'withCredentials'> & {
   authenticated?: boolean
 }
 
@@ -20,7 +20,7 @@ export const axiosBaseQuery: BaseQueryFn<Request, unknown, ApiError> = async (re
     const { data } = await client.request({
       ...config,
       signal: api.signal,
-      headers: token ? { Authorization: 'Bearer ' + token } : undefined,
+      headers: token ? { ...config.headers, Authorization: 'Bearer ' + token } : config.headers,
     })
     return { data }
   } catch (cause) {
